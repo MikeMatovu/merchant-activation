@@ -1,0 +1,98 @@
+<% content_for :title, "Merchant Activation Dashboard" %>
+
+<div>
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-gray-900">Activation Dashboard</h1>
+    <p class="text-gray-500 text-sm mt-1">Track merchant progress across all activation steps.</p>
+  </div>
+
+  <%# Summary cards %>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <p class="text-sm text-gray-500 font-medium">Total Merchants</p>
+      <p class="text-3xl font-bold text-gray-900 mt-1"><%= @total %></p>
+    </div>
+    <div class="bg-white rounded-xl border border-green-200 p-5">
+      <p class="text-sm text-green-600 font-medium">Fully Activated</p>
+      <p class="text-3xl font-bold text-green-700 mt-1"><%= @activated %></p>
+    </div>
+    <div class="bg-white rounded-xl border border-yellow-200 p-5">
+      <p class="text-sm text-yellow-600 font-medium">Stuck</p>
+      <p class="text-3xl font-bold text-yellow-700 mt-1"><%= @stuck %></p>
+    </div>
+    <div class="bg-white rounded-xl border border-indigo-200 p-5">
+      <p class="text-sm text-indigo-600 font-medium">In Progress</p>
+      <p class="text-3xl font-bold text-indigo-700 mt-1"><%= @in_progress %></p>
+    </div>
+  </div>
+
+  <%# Merchants table %>
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-800">All Merchants</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-left">
+            <th class="px-6 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Merchant</th>
+            <th class="px-6 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Progress</th>
+            <th class="px-6 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Status</th>
+            <th class="px-6 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Days Since Onboarding</th>
+            <th class="px-6 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide">Stuck On</th>
+            <th class="px-6 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wide"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @merchants.each do |merchant| %>
+            <% progress = merchant.progress %>
+            <% status = merchant.activation_status %>
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-6 py-4">
+                <p class="font-medium text-gray-900"><%= merchant.name %></p>
+                <p class="text-gray-500 text-xs"><%= merchant.business_name %></p>
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-24 bg-gray-100 rounded-full h-2">
+                    <% pct = progress[:total] > 0 ? (progress[:completed].to_f / progress[:total] * 100).round : 0 %>
+                    <div class="bg-indigo-500 h-2 rounded-full" style="width: <%= pct %>%"></div>
+                  </div>
+                  <span class="text-gray-600 text-xs whitespace-nowrap"><%= progress[:completed] %>/<%= progress[:total] %></span>
+                </div>
+              </td>
+              <td class="px-6 py-4">
+                <% badge_class = case status
+                   when "Activated"   then "bg-green-100 text-green-700"
+                   when "Stuck"       then "bg-yellow-100 text-yellow-700"
+                   when "In Progress" then "bg-indigo-100 text-indigo-700"
+                   else                    "bg-gray-100 text-gray-600"
+                   end %>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap <%= badge_class %>"><%= status %></span>
+              </td>
+              <td class="px-6 py-4 text-gray-600">
+                <% days = merchant.days_since_onboarding %>
+                <% if days %>
+                  <%= days == 0 ? "Today" : pluralize(days, "day") %> ago
+                <% else %>
+                  <span class="text-gray-400">–</span>
+                <% end %>
+              </td>
+              <td class="px-6 py-4 text-gray-600">
+                <% if merchant.stuck? %>
+                  <span class="text-yellow-700 text-xs"><%= merchant.stuck_on %></span>
+                <% else %>
+                  <span class="text-gray-300">–</span>
+                <% end %>
+              </td>
+              <td class="px-6 py-4">
+                <%= link_to "View checklist →", merchant_path(merchant.token),
+                    class: "text-indigo-600 hover:text-indigo-800 font-medium text-xs whitespace-nowrap" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
